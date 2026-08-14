@@ -1,0 +1,12 @@
+{
+  "id": "cherry-mx-blue",
+  "name": "Cherry MX Blue",
+  "volume_modifier": 1.0,
+  "pitch_variation": 0.05,
+  "files": {
+    "default": "default.wav",
+    "space": "space.wav",
+    "enter": "enter.wav",
+    "backspace": "backspace.wav"
+  }
+}
