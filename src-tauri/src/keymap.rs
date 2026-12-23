@@ -1,0 +1,130 @@
+use rdev::Key;
+
+/// Maps an `rdev::Key` to candidate lookup keys used by soundpack configs:
+/// - Mechvibes IBM PC / Set 1 scancodes (e.g., "1" = Esc, "28" = Enter, "57" = Space)
+/// - Semantic names used by custom packs like `cherry-mx-blue` ("space", "enter", "backspace")
+pub fn key_to_candidate_codes(key: Key) -> &'static [&'static str] {
+    match key {
+        // Control & navigation
+        Key::Escape => &["1", "escape"],
+        Key::Backspace => &["14", "backspace"],
+        Key::Tab => &["15", "tab"],
+        Key::Return => &["28", "enter", "return"],
+        Key::ControlLeft => &["29"],
+        Key::ShiftLeft => &["42"],
+        Key::ShiftRight => &["54"],
+        Key::Alt => &["56"],
+        Key::Space => &["57", "space"],
+        Key::CapsLock => &["58"],
+        Key::NumLock => &["69"],
+        Key::ScrollLock => &["70"],
+        Key::ControlRight => &["3613"],
+        Key::PrintScreen => &["3639"],
+        Key::AltGr => &["3640"],
+        Key::Pause => &["3653"],
+        Key::Home => &["3655", "60999"],
+        Key::PageUp => &["3657", "61001"],
+        Key::End => &["3663", "61007"],
+        Key::PageDown => &["3665", "61009"],
+        Key::Insert => &["3666", "61010"],
+        Key::Delete => &["3667", "61011"],
+        Key::MetaLeft => &["3675"],
+        Key::MetaRight => &["3676"],
+
+        // Arrow keys (both Mechvibes variants)
+        Key::UpArrow => &["57416", "61000"],
+        Key::LeftArrow => &["57419", "61003"],
+        Key::RightArrow => &["57421", "61005"],
+        Key::DownArrow => &["57424", "61008"],
+
+        // Number row
+        Key::Num1 => &["2"],
+        Key::Num2 => &["3"],
+        Key::Num3 => &["4"],
+        Key::Num4 => &["5"],
+        Key::Num5 => &["6"],
+        Key::Num6 => &["7"],
+        Key::Num7 => &["8"],
+        Key::Num8 => &["9"],
+        Key::Num9 => &["10"],
+        Key::Num0 => &["11"],
+        Key::Minus => &["12"],
+        Key::Equal => &["13"],
+
+        // QWERTY row
+        Key::KeyQ => &["16"],
+        Key::KeyW => &["17"],
+        Key::KeyE => &["18"],
+        Key::KeyR => &["19"],
+        Key::KeyT => &["20"],
+        Key::KeyY => &["21"],
+        Key::KeyU => &["22"],
+        Key::KeyI => &["23"],
+        Key::KeyO => &["24"],
+        Key::KeyP => &["25"],
+        Key::LeftBracket => &["26"],
+        Key::RightBracket => &["27"],
+
+        // ASDF row
+        Key::KeyA => &["30"],
+        Key::KeyS => &["31"],
+        Key::KeyD => &["32"],
+        Key::KeyF => &["33"],
+        Key::KeyG => &["34"],
+        Key::KeyH => &["35"],
+        Key::KeyJ => &["36"],
+        Key::KeyK => &["37"],
+        Key::KeyL => &["38"],
+        Key::SemiColon => &["39"],
+        Key::Quote => &["40"],
+        Key::BackQuote => &["41"],
+        Key::BackSlash => &["43"],
+        Key::IntlBackslash => &["43"],
+
+        // ZXCV row
+        Key::KeyZ => &["44"],
+        Key::KeyX => &["45"],
+        Key::KeyC => &["46"],
+        Key::KeyV => &["47"],
+        Key::KeyB => &["48"],
+        Key::KeyN => &["49"],
+        Key::KeyM => &["50"],
+        Key::Comma => &["51"],
+        Key::Dot => &["52"],
+        Key::Slash => &["53"],
+
+        // Function keys
+        Key::F1 => &["59"],
+        Key::F2 => &["60"],
+        Key::F3 => &["61"],
+        Key::F4 => &["62"],
+        Key::F5 => &["63"],
+        Key::F6 => &["64"],
+        Key::F7 => &["65"],
+        Key::F8 => &["66"],
+        Key::F9 => &["67"],
+        Key::F10 => &["68"],
+        Key::F11 => &["87"],
+        Key::F12 => &["88"],
+
+        // Numpad
+        Key::KpMultiply => &["55"],
+        Key::Kp7 => &["71"],
+        Key::Kp8 => &["72"],
+        Key::Kp9 => &["73"],
+        Key::KpMinus => &["74"],
+        Key::Kp4 => &["75"],
+        Key::Kp5 => &["76"],
+        Key::Kp6 => &["77"],
+        Key::KpPlus => &["78"],
+        Key::Kp1 => &["79"],
+        Key::Kp2 => &["80"],
+        Key::Kp3 => &["81"],
+        Key::Kp0 => &["82"],
+        Key::KpDelete => &["83"],
+        Key::KpReturn => &["3612", "enter"],
+        Key::KpDivide => &["3637"],
+
+        _ => &[],
+    }
+}

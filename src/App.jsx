@@ -1,103 +1,165 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import './App.css';
+
+const KIND_LABELS = {
+  multi: 'Per-key',
+  single: 'Sprite',
+  simple: 'Category',
+};
 
 export default function App() {
   const [enabled, setEnabled] = useState(true);
-  const [activePack, setActivePack] = useState('kalih-box-white');
-
-  const soundpacks = [
-    { id: 'kalih-box-white', name: 'Kailh Box White', desc: 'Clicky • Metallic' },
-    { id: 'cherry-mx-blue', name: 'Cherry MX Blue', desc: 'Tactile • Loud Click' },
-    { id: 'Glorious panda', name: 'Glorious Panda', desc: 'Thocky • Tactile' },
-    { id: 'Creams', name: 'NovelKeys Creams', desc: 'Smooth • Linear' },
-    { id: 'Lincoln Typewriter', name: 'Lincoln Typewriter', desc: 'Vintage • Mechanical' },
-    { id: 'Bruh', name: 'Bruh Sound', desc: 'Meme • Custom' },
-    { id: 'eg-oreo', name: 'EG Oreo', desc: 'Sharp • Tactile' },
-    { id: 'Fallout_Terminal', name: 'Fallout Terminal', desc: 'Retro • Sci-Fi' },
-    { id: 'Gateron Reds - Revolt', name: 'Gateron Reds', desc: 'Soft • Linear' },
-    { id: 'Razer Green (Blackwidow Elite) - A...', name: 'Razer Green', desc: 'Clicky • Tactile' },
-  ];
+  const [activePack, setActivePack] = useState('');
+  const [soundpacks, setSoundpacks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    invoke('get_status').then(setEnabled).catch(console.error);
+    let mounted = true;
+    const unlisteners = [];
+
+    async function init() {
+      try {
+        const [status, current, packs] = await Promise.all([
+          invoke('get_status'),
+          invoke('get_active_soundpack'),
+          invoke('list_soundpacks'),
+        ]);
+        if (!mounted) return;
+        setEnabled(status);
+        setActivePack(current);
+        setSoundpacks(packs);
+        if (packs.length > 0) {
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!mounted) return;
+        setError(`Failed to initialize Keyz state: ${err}`);
+        setLoading(false);
+      }
+
+      try {
+        unlisteners.push(
+          await listen('keyz://status-changed', (event) => {
+            if (mounted) setEnabled(Boolean(event.payload));
+          }),
+          await listen('keyz://soundpack-changed', (event) => {
+            if (mounted && typeof event.payload === 'string') {
+              setActivePack(event.payload);
+            }
+          }),
+          await listen('keyz://packs-loaded', (event) => {
+            if (mounted && Array.isArray(event.payload)) {
+              setSoundpacks(event.payload);
+              setLoading(false);
+            }
+          }),
+        );
+      } catch (err) {
+        if (mounted) {
+          setError(`Failed to subscribe to backend events: ${err}`);
+        }
+      }
+    }
+
+    init();
+
+    return () => {
+      mounted = false;
+      for (const unlisten of unlisteners) {
+        unlisten();
+      }
+    };
   }, []);
 
   const handleToggle = async () => {
+    setError('');
     try {
       const status = await invoke('toggle_engine');
       setEnabled(status);
     } catch (err) {
-      console.error('Failed to toggle engine:', err);
+      setError(`Failed to toggle engine: ${err}`);
     }
   };
 
   const handleSelectPack = async (packId) => {
+    setError('');
     try {
-      await invoke('change_soundpack', { packId });
-      setActivePack(packId);
+      const selected = await invoke('change_soundpack', { packId });
+      setActivePack(selected);
     } catch (err) {
-      console.error('Failed to change soundpack:', err);
+      setError(`Failed to change soundpack: ${err}`);
     }
   };
 
   return (
-    <div style={{
-      padding: '24px',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      background: '#0f172a',
-      color: '#f8fafc',
-      height: '100vh',
-      boxSizing: 'border-box',
-      overflowY: 'auto'
-    }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: '24px' }}>⚡ Keyz</h1>
-        <button 
+    <div className="app">
+      <header className="app-header">
+        <div className="brand">
+          <h1>Keyz</h1>
+          <p className="subtitle">Mechanical keyboard sound engine</p>
+        </div>
+
+        <button
+          type="button"
+          className={`toggle-btn ${enabled ? 'is-active' : 'is-muted'}`}
           onClick={handleToggle}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '9999px',
-            border: 'none',
-            background: enabled ? '#22c55e' : '#475569',
-            color: '#fff',
-            fontWeight: 'bold',
-            cursor: 'pointer',
-            transition: 'background 0.2s'
-          }}
+          aria-pressed={enabled}
         >
+          <span className="status-dot" aria-hidden="true" />
           {enabled ? 'Active' : 'Muted'}
         </button>
       </header>
 
-      <main style={{ marginTop: '28px' }}>
-        <p style={{ color: '#94a3b8', marginBottom: '16px', fontSize: '14px' }}>Select Soundpack Profile:</p>
-        <div style={{ display: 'grid', gap: '10px' }}>
-          {soundpacks.map((pack) => {
-            const isActive = activePack === pack.id;
-            return (
-              <div
-                key={pack.id}
-                onClick={() => handleSelectPack(pack.id)}
-                style={{
-                  padding: '14px 16px',
-                  borderRadius: '10px',
-                  background: isActive ? '#1e293b' : '#0f172a',
-                  border: isActive ? '2px solid #3b82f6' : '1px solid #334155',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  cursor: 'pointer'
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 'bold', fontSize: '15px' }}>{pack.name}</div>
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>{pack.desc}</div>
-                </div>
-                {isActive && <span style={{ color: '#3b82f6', fontWeight: 'bold', fontSize: '14px' }}>✓ Active</span>}
-              </div>
-            );
-          })}
+      {error && (
+        <div className="banner-error" role="alert">
+          {error}
         </div>
+      )}
+
+      <main>
+        <p className="section-label">
+          Soundpacks {!loading && soundpacks.length > 0 ? `(${soundpacks.length})` : ''}
+        </p>
+
+        {loading && soundpacks.length === 0 ? (
+          <div className="empty-state">Loading soundpacks…</div>
+        ) : soundpacks.length === 0 ? (
+          <div className="empty-state">
+            No valid soundpacks were found. Add soundpack folders under{' '}
+            <code>resources/soundpacks/</code> and restart Keyz.
+          </div>
+        ) : (
+          <div className="pack-list" role="radiogroup" aria-label="Soundpack selection">
+            {soundpacks.map((pack) => {
+              const isSelected = activePack === pack.id;
+              return (
+                <button
+                  key={pack.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  className={`pack-card ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => handleSelectPack(pack.id)}
+                >
+                  <div className="pack-info">
+                    <div className="pack-title-row">
+                      <span className="pack-name">{pack.name}</span>
+                      <span className="pack-badge">{KIND_LABELS[pack.kind] ?? pack.kind}</span>
+                    </div>
+                    <span className="pack-desc">{pack.description}</span>
+                  </div>
+                  <div className="pack-meta">
+                    <span className="pack-count">{pack.sample_count} keys</span>
+                    {isSelected && <span className="active-pill">Active</span>}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </main>
     </div>
   );
